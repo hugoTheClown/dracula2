@@ -11,6 +11,8 @@ RestartSec=5
 # Web a prehravac smi zapisovat jen do ~/jukebox a k heslum a klicum se nedostanou.
 NoNewPrivileges=yes
 ProtectSystem=strict
+ProtectHome=read-only
+PrivateUsers=yes
 ReadWritePaths=%h/jukebox
 PrivateTmp=yes
 InaccessiblePaths=-%h/.ssh -%h/.claude -%h/.claude.json -%h/.mozilla -%h/.local/share/keyrings -%h/.local/share/kwalletd

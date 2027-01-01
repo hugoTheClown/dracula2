@@ -71,10 +71,28 @@ Heslo správce změníš ve složce repozitáře příkazem `python3 -m jukebox 
 
 ## Arduino
 
-Program je v `arduino/jukebox_keypad`, potřebuje knihovnu **Keypad** ze správce knihoven. Piny na
-začátku programu uprav podle zapojení. `0`–`9` píšou číslo, `#` ho odešle, `*` ho smaže.
+Arduino Nano s klávesnicí (`0`–`9`, potvrzení, zrušení) a LED maticí, která ukazuje zadané číslo.
 
-Arduino pošle řádek `SONG:125` nebo jen `125` (9600 baud), jukebox odpoví jedním řádkem:
+| Pin | Zapojení |
+|---|---|
+| A0 | klávesnice, každé tlačítko má jiné napětí |
+| D10, D11, D13 | LED matice 4× 8×8 s MAX7219 (CS, DIN, CLK) |
+
+- `arduino/original/flash.hex`: program přečtený z původního Arduina, přesná záloha.
+- `arduino/jukebox_keypad`: zdrojový kód zrekonstruovaný z této zálohy. Jde přeložit, ale na
+  skutečném Arduinu zatím nebyl vyzkoušený. Potřebuje knihovny **MD_MAX72XX** a **MD_MAXPanel**.
+
+Nahrání zálohy do nového Nana (ATmega328P, starý bootloader):
+
+```
+systemctl --user stop jukebox
+avrdude -p m328p -c arduino -P /dev/ttyUSB0 -b 57600 -U flash:w:arduino/original/flash.hex:i
+systemctl --user start jukebox
+```
+
+Číslo musí mít tři číslice: Arduino počítá první zadanou jako stovky, takže `1` znamená 100.
+Po potvrzení pošle řádek `SONG:125` (9600 baud), jukebox přijme i samotné `125`. Odpoví jedním
+řádkem, který ale původní program nečte:
 
 | Odpověď | Význam |
 |---|---|
