@@ -27,6 +27,17 @@ jednou restartuj, aby začalo platit právo na sériový port. Jukebox pak nabí
 
 Web běží na `http://<adresa počítače>/`.
 
+## Zabezpečení a provoz bez monitoru
+
+```
+./secure.sh              # firewall, bezpečnostní aktualizace, SSH bez roota, watchdog
+./secure.sh --headless   # totéž a navíc vypne grafickou plochu
+./secure.sh --desktop    # plochu zase zapne
+```
+
+Web a SSH jsou pak dostupné jen z místní sítě. Port 80 ani 22 na routeru nepřesměrovávej do internetu.
+Aby se počítač po výpadku proudu sám zapnul, nastav v BIOSu *After Power Failure: Power On*.
+
 ## Data
 
 Všechno je v `~/jukebox`, mimo repozitář:
