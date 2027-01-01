@@ -6,10 +6,11 @@ import threading
 import time
 import unittest
 import wave
+from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from werkzeug.security import generate_password_hash
 
-from jukebox import keypad
+from jukebox import keypad, speaker
 from jukebox.config import Config, write_private
 from jukebox.db import Database
 from jukebox.library import Library
@@ -171,6 +172,78 @@ class KeypadTest(Base):
             os.close(master)
             os.close(slave)
         self.assertEqual([q["number"] for q in self.db.queue()], [101, 100])
+
+
+class SpeakerTest(unittest.TestCase):
+    def start(self, mode, works=True):
+        fake = self
+
+        class Handler(BaseHTTPRequestHandler):
+            def do_GET(self):
+                fake.commands.append(self.path.split("command=")[1])
+                if "switchmode" in self.path:
+                    fake.mode, answer = "40", "OK"
+                elif fake.works:
+                    answer = '{"mode":"%s","vol":"69"}' % fake.mode
+                else:
+                    answer = "unknown command"
+                self.send_response(200)
+                self.end_headers()
+                self.wfile.write(answer.encode())
+
+            def log_message(self, *args):
+                pass
+
+        self.commands, self.mode, self.works = [], mode, works
+        server = HTTPServer(("127.0.0.1", self.port), Handler)
+        self.port = server.server_port
+        thread = threading.Thread(target=server.serve_forever, args=(0.02,))
+        thread.start()
+
+        def shutdown():
+            server.shutdown()
+            server.server_close()
+            thread.join()
+        return shutdown
+
+    def watch(self):
+        stop = threading.Event()
+        thread = threading.Thread(target=speaker.run, args=("127.0.0.1", stop, self.port, 0.2, 0.05, 0.01))
+        thread.start()
+        self.addCleanup(thread.join)
+        self.addCleanup(stop.set)
+
+    def switches(self):
+        return sum("switchmode" in c for c in self.commands)
+
+    def test_switch_after_every_power_on(self):
+        self.port = 0
+        shutdown = self.start("0")
+        self.watch()
+        time.sleep(0.1)
+        self.assertEqual(self.commands, [])  # pri startu se jich na nic nepta
+        time.sleep(0.6)
+        self.assertEqual((self.mode, self.switches()), ("40", 1))
+        self.mode = "0"  # bez vypnuti uz do nich nesaha
+        time.sleep(0.3)
+        self.assertEqual(self.switches(), 1)
+        shutdown()
+        time.sleep(0.3)
+        shutdown = self.start("0")
+        time.sleep(0.7)
+        shutdown()
+        self.assertEqual((self.mode, self.switches()), ("40", 1))
+
+    def test_other_source_and_stuck_speaker(self):
+        self.port = 0
+        shutdown = self.start("41", works=False)
+        self.addCleanup(shutdown)
+        self.watch()
+        time.sleep(0.6)
+        self.assertEqual(self.switches(), 0)
+        self.works = True  # probralo se a hraje z Bluetooth
+        time.sleep(0.4)
+        self.assertEqual((self.mode, self.switches()), ("41", 0))
 
 
 class WebTest(Base):

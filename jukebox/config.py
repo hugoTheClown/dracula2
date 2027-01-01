@@ -21,6 +21,7 @@ class Config:
         self.autoplay = ini.getboolean("jukebox", "autoplay", fallback=True)
         self.serial_port = ini.get("serial", "port", fallback="auto").strip()
         self.serial_baud = ini.getint("serial", "baud", fallback=9600)
+        self.speaker = ini.get("speaker", "host", fallback="").strip()
         self.host = ini.get("web", "host", fallback="127.0.0.1")
         self.port = ini.getint("web", "port", fallback=8080)
         self.max_upload = ini.getint("web", "max_upload_mb", fallback=100) * 1024 * 1024

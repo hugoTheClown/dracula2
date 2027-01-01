@@ -107,6 +107,19 @@ Po potvrzení pošle řádek `SONG:125` (9600 baud), jukebox přijme i samotné 
 
 Port se najde sám. Když ne, nastav ho v `config.ini`.
 
+## Wifi reproduktory
+
+Některé wifi reproduktory (s modulem Linkplay, vyzkoušené s Edifierem) si po zapnutí nepamatují
+linkový vstup. Připoj je kabelem a do `config.ini` napiš jejich adresu, kterou jim v routeru vyhraď:
+
+```
+[speaker]
+host = <adresa reproduktorů>
+```
+
+Jukebox je pak po zapnutí sám přepne na linku, trvá to 2 až 3 minuty. Přepíná jen tehdy, když
+nemají vybraný žádný zdroj, takže puštěné Bluetooth nebo wifi neruší.
+
 ## Když něco nejde
 
 ```
@@ -139,5 +152,6 @@ python3 -m unittest
 | `jukebox/db.py` | databáze a pravidla fronty |
 | `jukebox/player.py` | přehrávání přes mpv |
 | `jukebox/keypad.py` | čtení z Arduina |
+| `jukebox/speaker.py` | přepnutí wifi reproduktorů na linku |
 | `jukebox/library.py` | hlídání složky s hudbou, zálohy |
 | `jukebox/web.py` | web a API |

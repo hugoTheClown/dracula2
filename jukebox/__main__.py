@@ -24,7 +24,7 @@ def set_password(config):
 def serve(config):
     from waitress import create_server
 
-    from . import keypad
+    from . import keypad, speaker
     from .db import Database
     from .library import Library
     from .player import Player
@@ -50,6 +50,7 @@ def serve(config):
         threading.Thread(target=player.run),
         threading.Thread(target=keypad.run, daemon=True,
                          args=(db, config.serial_port, config.serial_baud, stop, player.wake.set)),
+        threading.Thread(target=speaker.run, args=(config.speaker, stop), daemon=True),
     ]
     for thread in threads:
         thread.start()
