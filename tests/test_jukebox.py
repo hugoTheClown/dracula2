@@ -10,11 +10,12 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from werkzeug.security import generate_password_hash
 
-from jukebox import keypad, speaker
+from jukebox import keypad
 from jukebox.config import Config, write_private
 from jukebox.db import Database
 from jukebox.library import Library
 from jukebox.player import Player, mpv_volume
+from jukebox.speaker import Speaker
 from jukebox.web import create_app, safe_name
 
 
@@ -181,7 +182,9 @@ class SpeakerTest(unittest.TestCase):
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 fake.commands.append(self.path.split("command=")[1])
-                if "switchmode" in self.path:
+                if "reboot" in self.path:
+                    answer = "OK"
+                elif "switchmode" in self.path:
                     fake.mode, answer = "40", "OK"
                 elif fake.works:
                     answer = '{"mode":"%s","vol":"69"}' % fake.mode
@@ -208,7 +211,8 @@ class SpeakerTest(unittest.TestCase):
 
     def watch(self):
         stop = threading.Event()
-        thread = threading.Thread(target=speaker.run, args=("127.0.0.1", stop, self.port, 0.2, 0.05, 0.01))
+        self.speaker = Speaker("127.0.0.1", self.port, 0.2, 0.05, 0.01)
+        thread = threading.Thread(target=self.speaker.run, args=(stop,))
         thread.start()
         self.addCleanup(thread.join)
         self.addCleanup(stop.set)
@@ -221,14 +225,17 @@ class SpeakerTest(unittest.TestCase):
         shutdown = self.start("0")
         self.watch()
         time.sleep(0.1)
+        self.assertEqual(self.speaker.status, "starting")
         self.assertEqual(self.commands, [])  # pri startu se jich na nic nepta
         time.sleep(0.6)
         self.assertEqual((self.mode, self.switches()), ("40", 1))
         self.mode = "0"  # bez vypnuti uz do nich nesaha
         time.sleep(0.3)
         self.assertEqual(self.switches(), 1)
+        self.assertEqual(self.speaker.status, "ready")
         shutdown()
         time.sleep(0.3)
+        self.assertEqual(self.speaker.status, "offline")
         shutdown = self.start("0")
         time.sleep(0.7)
         shutdown()
@@ -239,11 +246,14 @@ class SpeakerTest(unittest.TestCase):
         shutdown = self.start("41", works=False)
         self.addCleanup(shutdown)
         self.watch()
-        time.sleep(0.6)
+        time.sleep(1.5)
         self.assertEqual(self.switches(), 0)
+        self.assertEqual(self.speaker.status, "stuck")
+        self.assertEqual(self.commands.count("reboot"), 1)  # restart jen jednou
         self.works = True  # probralo se a hraje z Bluetooth
         time.sleep(0.4)
         self.assertEqual((self.mode, self.switches()), ("41", 0))
+        self.assertEqual(self.speaker.status, "other")
 
 
 class WebTest(Base):
@@ -263,6 +273,7 @@ class WebTest(Base):
     def test_guest(self):
         a, b = self.songs(2)
         self.assertEqual(self.client.get("/").status_code, 200)
+        self.assertEqual(self.client.get("/api/state").json["speaker"], "off")
         self.assertEqual(self.client.post("/api/queue", json={"song_id": a}).status_code, 400)
         self.assertEqual(self.post("/api/queue", song_id=a).status_code, 200)
         self.assertEqual(self.post("/api/queue", song_id=a).status_code, 409)

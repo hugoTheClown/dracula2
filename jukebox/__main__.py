@@ -24,17 +24,19 @@ def set_password(config):
 def serve(config):
     from waitress import create_server
 
-    from . import keypad, speaker
+    from . import keypad
     from .db import Database
     from .library import Library
     from .player import Player
+    from .speaker import Speaker
     from .web import create_app
 
     db = Database(config.db, config.cooldown, config.max_queue)
     player = Player(db, config.music, config.autoplay)
     library = Library(db, config.music, config.backup)
+    speaker = Speaker(config.speaker)
     stop = threading.Event()
-    app = create_app(config, db, player, library)
+    app = create_app(config, db, player, library, speaker)
     server = create_server(
         app, host=config.host, port=config.port, threads=8,
         max_request_body_size=config.max_upload + 1024 * 1024,
@@ -50,7 +52,7 @@ def serve(config):
         threading.Thread(target=player.run),
         threading.Thread(target=keypad.run, daemon=True,
                          args=(db, config.serial_port, config.serial_baud, stop, player.wake.set)),
-        threading.Thread(target=speaker.run, args=(config.speaker, stop), daemon=True),
+        threading.Thread(target=speaker.run, args=(stop,), daemon=True),
     ]
     for thread in threads:
         thread.start()

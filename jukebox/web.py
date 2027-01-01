@@ -17,7 +17,7 @@ from .library import EXTENSIONS
 MAX_FAILURES, LOCK_SECONDS = 5, 60
 
 
-def create_app(config, db, player, library):
+def create_app(config, db, player, library, speaker=None):
     app = Flask(__name__)
     app.secret_key = config.secret_key()
     app.config.update(
@@ -85,7 +85,8 @@ def create_app(config, db, player, library):
     @app.get("/api/state")
     def state():
         return jsonify(now=player.state(), queue=db.queue(), paused=player.paused,
-                       volume=player.volume, admin=is_admin())
+                       volume=player.volume, admin=is_admin(),
+                       speaker=speaker.status if speaker else "off")
 
     @app.get("/api/songs")
     def songs():

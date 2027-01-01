@@ -1,6 +1,15 @@
 "use strict";
 const $ = (id) => document.getElementById(id);
 const state = { admin: false, nowId: undefined, now: null, paused: false, shown: 0, query: "", editing: null, received: 0, queueKey: "" };
+const SPEAKER = {
+  offline: "Reproduktory jsou vypnuté nebo mimo síť",
+  starting: "Reproduktory se připojily k wifi a nabíhají",
+  switching: "Přepínám reproduktory na linkový vstup",
+  ready: "Reproduktory hrají z linkového vstupu",
+  other: "Na reproduktorech je vybraný jiný vstup",
+  restarting: "Reproduktory se zasekly, restartuju je",
+  stuck: "Reproduktory neodpovídají. Když to nepřejde, vytáhni je na 30 sekund ze zásuvky",
+};
 let messageTimer, searchTimer, volumeTimer, songRequest = 0;
 
 // Nazvy pisni jdou vzdy pres textContent, tagy v MP3 muzou obsahovat cokoli.
@@ -135,6 +144,10 @@ async function refresh(force = false) {
   for (const id of ["logout", "controls", "upload"]) $(id).hidden = !data.admin;
   $("pause").textContent = data.paused ? "Pokračovat" : "Pauza";
   if (document.activeElement !== $("volume")) $("volume").value = data.volume;
+  const speaker = SPEAKER[data.speaker];
+  $("speaker").hidden = !speaker;
+  $("speaker").className = data.speaker;
+  if (speaker && $("speaker").textContent !== speaker) $("speaker").textContent = speaker;
   showNow();
   const nowId = data.now ? data.now.id : null;
   const queueKey = JSON.stringify(data.queue);
