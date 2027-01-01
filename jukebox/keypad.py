@@ -35,7 +35,7 @@ def handle_line(db, line):
     song = db.song_by_number(int(text))
     result, _, wait = db.enqueue(song["id"], "keypad") if song else ("unknown", None, 0)
     log.info("Klavesnice: %s -> %s", text, result)
-    return {"ok": f"OK {int(text):03d}", "queued": f"QUEUED {int(text):03d}", "playing": f"PLAYING {int(text):03d}",
+    return {"ok": f"OK {int(text)}", "queued": f"QUEUED {int(text)}", "playing": f"PLAYING {int(text)}",
             "cooldown": f"WAIT {wait}", "full": "FULL", "unknown": "NONE"}[result]
 
 

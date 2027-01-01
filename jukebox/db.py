@@ -42,7 +42,7 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
-MAX_NUMBER = 999  # cisla jsou trojmistna, 001 az 999
+MIN_NUMBER, MAX_NUMBER = 100, 999  # cisla pisni jsou trojmistna
 FAILED_PAUSE = 600  # vadny soubor se nahodne nevybere 10 minut
 
 
@@ -64,6 +64,15 @@ class Database:
         self.conn.execute("PRAGMA foreign_keys = ON")
         self.conn.execute("PRAGMA journal_mode = WAL")
         self.conn.executescript(SCHEMA)
+        self._renumber()
+
+    def _renumber(self):
+        """Cisla pod 100 ze starsi verze presune na volna trojmistna."""
+        with self.lock, self.conn:
+            used = {r["number"] for r in self._all("SELECT number FROM songs")}
+            free = (n for n in range(MIN_NUMBER, MAX_NUMBER + 1) if n not in used)
+            for song in self._all("SELECT id FROM songs WHERE number < ? ORDER BY number", (MIN_NUMBER,)):
+                self.conn.execute("UPDATE songs SET number = ? WHERE id = ?", (next(free), song["id"]))
 
     def _all(self, sql, args=()):
         with self.lock:
@@ -85,13 +94,13 @@ class Database:
         return {r["path"]: bool(r["active"]) for r in self._all("SELECT path, active FROM songs")}
 
     def add_song(self, path, title, artist="", album="", duration=0, number=None):
-        """Vrati id, nebo None, kdyz uz je vsech 999 cisel obsazenych."""
+        """Vrati id, nebo None, kdyz uz jsou vsechna cisla obsazena."""
         with self.lock, self.conn:
             used = {r["number"] for r in self._all("SELECT number FROM songs")}
-            if number is None or number in used or not 1 <= number <= MAX_NUMBER:
-                number = max(used, default=0) + 1
+            if number is None or number in used or not MIN_NUMBER <= number <= MAX_NUMBER:
+                number = max(used, default=MIN_NUMBER - 1) + 1
                 if number > MAX_NUMBER:
-                    number = next((n for n in range(1, MAX_NUMBER + 1) if n not in used), None)
+                    number = next((n for n in range(MIN_NUMBER, MAX_NUMBER + 1) if n not in used), None)
                 if number is None:
                     return None
             cur = self.conn.execute(
@@ -125,8 +134,8 @@ class Database:
         where, args = ["active = 1"], []
         for word in normalize(query).split():
             like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-            where.append("(search LIKE ? ESCAPE '\\' OR CAST(number AS TEXT) = ? OR printf('%03d', number) = ?)")
-            args += [like, word, word]
+            where.append("(search LIKE ? ESCAPE '\\' OR CAST(number AS TEXT) = ?)")
+            args += [like, word]
         clause = " AND ".join(where)
         with self.lock:
             total = self._one(f"SELECT COUNT(*) AS n FROM songs WHERE {clause}", args)["n"]

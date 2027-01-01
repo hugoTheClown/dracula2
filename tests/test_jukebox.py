@@ -104,21 +104,27 @@ class QueueTest(Base):
         self.songs(3)
         self.assertEqual(self.db.search("zluty PISEN 2")[0], 1)
         self.assertEqual(self.db.search("%")[0], 0)
-        self.assertEqual(self.db.search("002")[1][0]["number"], 2)
+        self.assertEqual(self.db.search("101")[1][0]["title"], "Píseň 2")
 
     def test_numbers_have_three_digits(self):
         first = self.db.add_song("x.mp3", "X", number=999)
         self.assertEqual(self.db.song(first)["number"], 999)
-        self.assertEqual(self.db.song(self.db.add_song("y.mp3", "Y"))["number"], 1)
-        for i in range(997):
+        self.assertEqual(self.db.song(self.db.add_song("y.mp3", "Y"))["number"], 100)
+        for i in range(898):
             self.db.add_song(f"{i}.mp3", "Z")
         self.assertIsNone(self.db.add_song("moc.mp3", "Moc"))
+
+    def test_old_numbers_move_above_hundred(self):
+        a, b, c = self.songs(3)
+        self.db.conn.executescript(f"UPDATE songs SET number = number - 99 WHERE id != {c}")
+        self.db._renumber()
+        self.assertEqual([self.db.song(s)["number"] for s in (a, b, c)], [100, 101, 102])
 
 
 class LibraryTest(Base):
     def test_scan_remove_return_and_backup(self):
         lib = Library(self.db, self.config.music, self.config.backup)
-        (self.config.music / "42.wav").write_bytes(wav())
+        (self.config.music / "142.wav").write_bytes(wav())
         (self.config.music / "Kapela - Song.wav").write_bytes(wav())
         (self.config.music / "rozbita.mp3").write_bytes(b"nic")
         (self.config.music / "text.txt").write_text("x")
@@ -126,7 +132,7 @@ class LibraryTest(Base):
         self.assertEqual(self.db.search()[0], 0)  # jeste se muzou kopirovat
         lib.scan(min_age=0)
         self.assertEqual(self.db.search()[0], 3)
-        self.assertAlmostEqual(self.db.song_by_number(42)["duration"], 1)
+        self.assertAlmostEqual(self.db.song_by_number(142)["duration"], 1)
         song = self.db.search("kapela")[1][0]
         self.assertEqual((song["artist"], song["title"]), ("Kapela", "Song"))
         self.db.enqueue(song["id"], "web")
@@ -150,21 +156,21 @@ class KeypadTest(Base):
         thread.start()
         try:
             time.sleep(0.5)
-            os.write(master, b"00")
+            os.write(master, b"10")
             time.sleep(0.1)
-            os.write(master, b"2\r\n2\n77\nAT\n")
+            os.write(master, b"1\r\n101\n777\nAT\n")
             answer = b""
             while answer.count(b"\n") < 3:
                 answer += os.read(master, 100)
-            self.assertEqual(answer.replace(b"\r", b""), b"OK 002\nQUEUED 002\nNONE\n")
-            os.write(master, b"1")  # bez konce radku
-            self.assertEqual(os.read(master, 100).strip(), b"OK 001")
+            self.assertEqual(answer.replace(b"\r", b""), b"OK 101\nQUEUED 101\nNONE\n")
+            os.write(master, b"100")  # bez konce radku
+            self.assertEqual(os.read(master, 100).strip(), b"OK 100")
         finally:
             stop.set()
             thread.join(5)
             os.close(master)
             os.close(slave)
-        self.assertEqual([q["number"] for q in self.db.queue()], [2, 1])
+        self.assertEqual([q["number"] for q in self.db.queue()], [101, 100])
 
 
 class WebTest(Base):
@@ -202,9 +208,9 @@ class WebTest(Base):
         queue = self.client.get("/api/state").json["queue"]
         self.assertEqual([q["song_id"] for q in queue], [b, a])
         self.assertEqual(self.post(f"/api/queue/{queue[0]['id']}", "DELETE").status_code, 200)
-        self.assertEqual(self.post(f"/api/songs/{a}", "PATCH", number=2, title="X").status_code, 409)
-        self.assertEqual(self.post(f"/api/songs/{a}", "PATCH", number=7, title="X", artist="Y").status_code, 200)
-        self.assertEqual(self.db.song_by_number(7)["title"], "X")
+        self.assertEqual(self.post(f"/api/songs/{a}", "PATCH", number=101, title="X").status_code, 409)
+        self.assertEqual(self.post(f"/api/songs/{a}", "PATCH", number=107, title="X", artist="Y").status_code, 200)
+        self.assertEqual(self.db.song_by_number(107)["title"], "X")
         self.assertEqual(self.post("/api/volume", volume=101).status_code, 400)
         write_private(self.config.password_file, generate_password_hash("jineheslo"))
         self.assertFalse(self.client.get("/api/state").json["admin"])

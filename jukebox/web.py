@@ -11,7 +11,7 @@ from pathlib import Path
 from flask import Flask, abort, jsonify, render_template, request, session
 from werkzeug.security import check_password_hash
 
-from .db import MAX_NUMBER
+from .db import MAX_NUMBER, MIN_NUMBER
 from .library import EXTENSIONS
 
 MAX_FAILURES, LOCK_SECONDS = 5, 60
@@ -142,7 +142,7 @@ def create_app(config, db, player, library):
     def edit(song_id):
         data = body()
         title, artist = (str(data.get(k, "")).strip()[:200] for k in ("title", "artist"))
-        number = integer(data, "number", 1, MAX_NUMBER)
+        number = integer(data, "number", MIN_NUMBER, MAX_NUMBER)
         if not title:
             abort(400, "Název nesmí být prázdný.")
         if not db.song(song_id):
@@ -175,7 +175,7 @@ def create_app(config, db, player, library):
         song = db.song(library.add_file(target))
         if not song:
             target.unlink()
-            abort(409, "Všech 999 čísel je obsazených.")
+            abort(409, "Všechna čísla písní jsou obsazená.")
         player.wake.set()
         return jsonify(result="ok", number=song["number"], title=song["title"])
 

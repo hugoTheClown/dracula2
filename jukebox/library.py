@@ -36,8 +36,8 @@ def read_song(path):
             info["title"] = match[2].strip()
         else:
             info["title"] = stem
-    # 012.mp3 dostane cislo 012, stejne jako v prvni verzi jukeboxu
-    info["number"] = int(stem) if re.fullmatch(r"[0-9]{1,3}", stem) and int(stem) else None
+    # 125.mp3 dostane cislo 125, stejne jako v prvni verzi jukeboxu
+    info["number"] = int(stem) if re.fullmatch(r"[1-9][0-9]{2}", stem) else None
     return info
 
 
