@@ -14,7 +14,7 @@ from jukebox import keypad, speaker
 from jukebox.config import Config, write_private
 from jukebox.db import Database
 from jukebox.library import Library
-from jukebox.player import Player
+from jukebox.player import Player, mpv_volume
 from jukebox.web import create_app, safe_name
 
 
@@ -323,6 +323,10 @@ class PlayerTest(Base):
         while not condition():
             self.assertLess(time.monotonic(), end, "nestihlo se")
             time.sleep(0.02)
+
+    def test_volume_is_linear(self):
+        self.assertEqual((mpv_volume(0), mpv_volume(100)), (0, 100))
+        self.assertAlmostEqual((mpv_volume(30) / 100) ** 3, 0.3, 3)  # mpv umocnuje na treti
 
     def test_play_pause_skip_and_broken_file(self):
         short, long, broken = self.add("a.wav", 1), self.add("b.wav", 60), self.add("c.wav", 0)

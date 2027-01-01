@@ -13,6 +13,11 @@ log = logging.getLogger(__name__)
 FADE = 1.5  # sekund do ticha pri preskoceni
 
 
+def mpv_volume(percent):
+    """mpv hlasitost umocnuje na treti, 30 % by skoro nebylo slyset. Tohle to vyrovna."""
+    return round(100 * (percent / 100) ** (1 / 3), 2)
+
+
 class Player:
     def __init__(self, db, music, autoplay=True, command=("mpv",)):
         self.db, self.music, self.autoplay = db, Path(music), autoplay
@@ -56,7 +61,7 @@ class Player:
         for step in range(steps, 0, -1):
             if process.poll() is not None:
                 return
-            self._mpv("set_property", "volume", self.volume * (step - 1) / steps)
+            self._mpv("set_property", "volume", mpv_volume(self.volume) * (step - 1) / steps)
             time.sleep(FADE / steps)
         process.terminate()
 
@@ -78,7 +83,7 @@ class Player:
         self.volume = max(0, min(100, int(volume)))
         self.db.set_setting("volume", self.volume)
         if not self.skipped:
-            self._mpv("set_property", "volume", self.volume)
+            self._mpv("set_property", "volume", mpv_volume(self.volume))
 
     def _mpv(self, *command):
         """mpv posloucha az chvilku po startu, proto par pokusu."""
@@ -121,7 +126,7 @@ class Player:
         log.info("Hraje %s: %s - %s (%s)", song["number"], song["artist"], song["title"], play["source"])
         command = self.command + [
             "--no-config", "--no-video", "--no-terminal", "--no-ytdl", "--load-scripts=no",
-            f"--volume={self.volume}", f"--input-ipc-server={self.socket}",
+            f"--volume={mpv_volume(self.volume)}", f"--input-ipc-server={self.socket}",
             "--", str(self.music / song["path"])]
         with self.lock:
             if self.stopping:
