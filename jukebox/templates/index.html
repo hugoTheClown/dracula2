@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dracula jukebox</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
+</head>
+<body>
+  <header>
+    <h1>Dracula</h1>
+    <button id="login-open" class="quiet">Správce</button>
+    <button id="logout" class="quiet" hidden>Odhlásit</button>
+  </header>
+
+  <main>
+    <section id="now" aria-label="Právě hraje">
+      <p class="label" id="now-label">Právě hraje</p>
+      <p id="now-title">Ticho</p>
+      <p id="now-artist"></p>
+      <progress id="now-progress" max="1" value="0" aria-label="Průběh písně"></progress>
+      <p id="now-time"></p>
+      <div id="controls" hidden>
+        <button id="pause">Pauza</button>
+        <button id="skip">Přeskočit</button>
+        <label>Hlasitost <input id="volume" type="range" min="0" max="100" step="1"></label>
+      </div>
+    </section>
+
+    <section>
+      <h2>Fronta <span id="queue-count"></span></h2>
+      <ol id="queue"></ol>
+      <p id="queue-empty">Nic tu nečeká. Dokud si někdo nevybere, hraje jukebox sám.</p>
+    </section>
+
+    <section>
+      <h2>Písně <span id="song-count"></span></h2>
+      <input id="search" type="search" placeholder="Název, interpret nebo číslo" aria-label="Hledat píseň" autocomplete="off">
+      <form id="upload" hidden>
+        <label>Nahrát písně <input id="files" type="file" multiple accept=".mp3,.flac,.ogg,.opus,.m4a,.wav"></label>
+      </form>
+      <ul id="songs"></ul>
+      <p id="songs-empty" hidden>Nic jsme nenašli.</p>
+      <button id="more" hidden>Další písně</button>
+    </section>
+  </main>
+
+  <p id="message" role="status" hidden></p>
+
+  <dialog id="login">
+    <form id="login-form">
+      <h2>Přihlášení správce</h2>
+      <label>Heslo <input id="password" type="password" autocomplete="current-password" required></label>
+      <p class="error" id="login-error" role="alert"></p>
+      <button>Přihlásit</button>
+      <button type="button" class="quiet" data-close>Zrušit</button>
+    </form>
+  </dialog>
+
+  <dialog id="edit">
+    <form id="edit-form">
+      <h2>Upravit píseň</h2>
+      <label>Číslo <input id="edit-number" type="number" min="1" max="999999" required></label>
+      <label>Název <input id="edit-title" maxlength="200" required></label>
+      <label>Interpret <input id="edit-artist" maxlength="200"></label>
+      <p class="error" id="edit-error" role="alert"></p>
+      <button>Uložit</button>
+      <button type="button" class="quiet" data-close>Zrušit</button>
+    </form>
+  </dialog>
+</body>
+</html>

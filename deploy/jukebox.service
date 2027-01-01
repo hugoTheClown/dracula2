@@ -1,0 +1,13 @@
+[Unit]
+Description=Dracula jukebox
+After=pipewire.service wireplumber.service pipewire-pulse.service
+StartLimitIntervalSec=0
+
+[Service]
+WorkingDirectory=@REPO@
+ExecStart=/usr/bin/python3 -m jukebox
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=default.target

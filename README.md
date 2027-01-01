@@ -1,93 +1,112 @@
-# Dracula2 - the Jukebox No. 2
+# Dracula jukebox
 
-This project should describe and document how to assemble smaller and simplier version of a JukeBox. We asked the kids to pick a name for it and so it is called Dracula.
+Jukebox pro malý počítač s Debianem 12 (Intel NUC). Hosté vybírají písně číslem na klávesnici
+připojené přes Arduino, nebo v mobilu přes web.
 
-I'll some day document No. 1 which was bigger and more robust JukeBox. Version No. 1 had some mistakes i will try to address in this iteration.
+Původní verze pro Raspberry Pi je pod tagem [`v1-raspberry`](../../tree/v1-raspberry).
 
-# Prerequisities
-1. Raspberry Pi - i used Pi3B+, some day will try(maybe) something older/smaller
-  - 1a. Raspbian Lite installed
-  - 1b. LAMP installed & configured - mostly for future use
-  - 1c. VSFTPD installed & configured
-  - 1d. Python & PIP installed and configured
-  - 1e. I2C & SSH enabled in raspi-config
-2. Numeric keyboard
-3. Speakers - i would say any active speakers connectible to Raspberry 3.5mm jack. Be aware that connecting Raspberry to any HI-FI system having phatnom current will burn down the Raspberry. 
-4. OLED 128x32 display + some wires
-5. Common knowledge what Python/I2C is
+## Pravidla
 
-# Connecting OLED
-We need to connect following ports from Raspberry.
-- 1 - VCC 3.3V
-- 3 - SDA
-- 5 - SCL
-- 9 - GND
+- Fronta hraje **v pořadí, v jakém byly písně zadány**. Prioritní písně od správce jdou před ostatní.
+- Píseň nejde vybrat, když právě hraje, už čeká ve frontě, nebo začala hrát před méně než **15 minutami**.
+- Když je fronta prázdná, jukebox sám pustí **náhodnou píseň s nejmenším počtem přehrání**.
+  Písně, které nedávno hrály, přitom vynechá. Pokud nedávno hrály všechny, pustí tu nejdávnější.
+- Počet přehrání se zvýší při spuštění písně. Soubor, který nejde přehrát, se nepočítá.
 
-# Create a Service, make it started task :)
-in /etc/systemd/system create a file e.g. dracula2.service
+## Instalace
 
 ```
-[Unit]
-Description=dracula2.py
-After=network.target
-Requires=network.target
-
-[Service]
-User=dracula
-Group=dracula
-WorkingDirectory=/home/dracula/dracula2
-ExecStart=python dracula2.py >> /home/dracula/dracula2/dracula2.log 2>&1
-
-[Install]
-WantedBy=multi-user.target
+git clone https://github.com/hugoTheClown/dracula2.git
+cd dracula2
+./install.sh
 ```
+
+Skript spouštěj jako běžný uživatel, o heslo pro `sudo` si řekne sám. Nainstaluje balíčky, nechá tě
+zvolit heslo správce, zapne službu a nastaví Apache (výchozí stránku Apache vypne). Potom počítač
+jednou restartuj, aby začalo platit právo na sériový port. Jukebox pak nabíhá sám i bez přihlášení.
+
+Web běží na `http://<adresa počítače>/`.
+
+## Data
+
+Všechno je v `~/jukebox`, mimo repozitář:
+
+| Cesta | Obsah |
+|---|---|
+| `music/` | hudba, i v podsložkách (mp3, flac, ogg, opus, m4a, wav) |
+| `jukebox.db` | SQLite: písně, počty přehrání, fronta, historie |
+| `backup/` | denní zálohy databáze, posledních 14 |
+| `config.ini` | nastavení, vzor je v `config.example.ini` |
+| `password.key`, `secret.key` | otisk hesla správce a klíč pro přihlášení |
+
+**Hudba se nezálohuje**, měj ji ještě někde jinde.
+
+### Přidání písní
+
+Zkopíruj soubory do `~/jukebox/music` (třeba přes SFTP), do minuty se objeví. Nebo je nahraj na webu
+jako správce. Název a interpret se berou z tagů, jinak z názvu souboru `Interpret - Název.mp3`.
+
+Soubor pojmenovaný jen číslem (`125.mp3`) dostane toto číslo, pokud je volné. Ostatní dostanou další
+v pořadí. Číslo, název i interpreta může správce na webu změnit. Když soubor smažeš, píseň zmizí
+z nabídky, ale číslo jí zůstane pro případ, že se vrátí.
+
+## Web
+
+- **Každý:** co hraje, fronta, seznam písní, hledání (i bez diakritiky), zařazení do fronty.
+- **Správce:** přednost, odebrání z fronty, přeskočení, pauza, hlasitost, nahrávání a úprava písní.
+
+Heslo správce změníš ve složce repozitáře příkazem `python3 -m jukebox password`. Web běží bez
+šifrování (HTTP), je určený jen pro domácí síť.
+
+## Arduino
+
+Program je v `arduino/jukebox_keypad`, potřebuje knihovnu **Keypad** ze správce knihoven. Piny na
+začátku programu uprav podle zapojení. `0`–`9` píšou číslo, `#` ho odešle, `*` ho smaže.
+
+Arduino pošle řádek s číslem písně (9600 baud), jukebox odpoví jedním řádkem:
+
+| Odpověď | Význam |
+|---|---|
+| `OK 125` | zařazeno |
+| `QUEUED 125` | už čeká ve frontě |
+| `PLAYING 125` | právě hraje |
+| `WAIT 540` | hrála nedávno, půjde za 540 sekund |
+| `FULL` | fronta je plná |
+| `NONE` | takové číslo neexistuje |
+
+Port se najde sám. Když ne, nastav ho v `config.ini`.
+
+## Když něco nejde
+
 ```
-systemctl enable dracula2
-systemctl start dracula2
+systemctl --user status jukebox        # běží?
+journalctl --user -u jukebox -f        # co dělá
+systemctl --user restart jukebox       # restart, třeba po změně config.ini
+wpctl status                           # kam jde zvuk (hvězdička u Sinks)
+wpctl set-default <číslo>              # přepnout zvukový výstup
 ```
-# External Sound card
-Pretty tricky part :)
-install alsa, alsa-utils, alsa-tools
-in ~HOME create .asoundrc
+
+Obnova databáze ze zálohy:
+
 ```
-pcm.!default {
-  type asym
-  playback.pcm {
-    type plug
-    slave.pcm "output"
-  }
-  capture.pcm {
-    type plug
-    slave.pcm "input"
-  }
-}
-
-pcm.output {
-  type hw
-  card 1
-}
-
-ctl.!default {
-  type hw
-  card 1
-}
+systemctl --user stop jukebox
+rm -f ~/jukebox/jukebox.db-wal ~/jukebox/jukebox.db-shm
+cp ~/jukebox/backup/jukebox-RRRR-MM-DD.db ~/jukebox/jukebox.db
+systemctl --user start jukebox
 ```
-if the sound does not work, UTFG... sorry, i am no linux guru
 
-# Keyboard
-use listDevices.py to list your USB devices, find your keyboard and aply respective value to dracula2.py
+## Vývoj
+
+Python (Flask, waitress), SQLite a mpv, web je obyčejné HTML, CSS a JavaScript.
+
 ```
-keyboard = InputDevice('/dev/input/event0')
+python3 -m unittest
 ```
-TODO: list devices, identify bellowed one by name and use its ID .... any volunteer?
 
-# Resources
-https://blog.usedbytes.com/2019/11/run-at-startup-without-rc.local/
-https://manpages.ubuntu.com/manpages/impish/man7/python-evdev.7.html
-
-https://www.volkerschatz.com/noise/alsa.html
-https://docs.python.org/3/howto/logging.html
-
-
-
-
+| Soubor | Co dělá |
+|---|---|
+| `jukebox/db.py` | databáze a pravidla fronty |
+| `jukebox/player.py` | přehrávání přes mpv |
+| `jukebox/keypad.py` | čtení z Arduina |
+| `jukebox/library.py` | hlídání složky s hudbou, zálohy |
+| `jukebox/web.py` | web a API |

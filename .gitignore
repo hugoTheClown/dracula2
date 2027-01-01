@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.db
+*.db-*
+*.key
+config.ini
+music/
+backup/
