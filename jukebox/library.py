@@ -36,8 +36,8 @@ def read_song(path):
             info["title"] = match[2].strip()
         else:
             info["title"] = stem
-    # 12.mp3 dostane cislo 12, stejne jako v prvni verzi jukeboxu
-    info["number"] = int(stem) if re.fullmatch(r"[0-9]{1,6}", stem) and int(stem) else None
+    # 012.mp3 dostane cislo 012, stejne jako v prvni verzi jukeboxu
+    info["number"] = int(stem) if re.fullmatch(r"[0-9]{1,3}", stem) and int(stem) else None
     return info
 
 
@@ -65,8 +65,10 @@ class Library:
                         continue
                     found.add(relative)
                     if relative not in known and not 0 <= age < min_age:
-                        self.db.add_song(relative, **read_song(path))
-                        log.info("Nova pisen: %s", relative)
+                        if self.db.add_song(relative, **read_song(path)) is None:
+                            log.warning("Neni volne cislo pro %s", relative)
+                        else:
+                            log.info("Nova pisen: %s", relative)
             for relative, active in known.items():
                 if active != (relative in found):
                     self.db.set_active(relative, relative in found)

@@ -42,6 +42,7 @@ CREATE TABLE IF NOT EXISTS history (
 CREATE TABLE IF NOT EXISTS settings (key TEXT PRIMARY KEY, value TEXT NOT NULL);
 """
 
+MAX_NUMBER = 999  # cisla jsou trojmistna, 001 az 999
 FAILED_PAUSE = 600  # vadny soubor se nahodne nevybere 10 minut
 
 
@@ -84,9 +85,15 @@ class Database:
         return {r["path"]: bool(r["active"]) for r in self._all("SELECT path, active FROM songs")}
 
     def add_song(self, path, title, artist="", album="", duration=0, number=None):
+        """Vrati id, nebo None, kdyz uz je vsech 999 cisel obsazenych."""
         with self.lock, self.conn:
-            if number is None or self._one("SELECT 1 FROM songs WHERE number = ?", (number,)):
-                number = self._one("SELECT COALESCE(MAX(number), 0) + 1 AS n FROM songs")["n"]
+            used = {r["number"] for r in self._all("SELECT number FROM songs")}
+            if number is None or number in used or not 1 <= number <= MAX_NUMBER:
+                number = max(used, default=0) + 1
+                if number > MAX_NUMBER:
+                    number = next((n for n in range(1, MAX_NUMBER + 1) if n not in used), None)
+                if number is None:
+                    return None
             cur = self.conn.execute(
                 "INSERT INTO songs (number, path, title, artist, album, duration, search, added_at)"
                 " VALUES (?,?,?,?,?,?,?,?)",
@@ -118,8 +125,8 @@ class Database:
         where, args = ["active = 1"], []
         for word in normalize(query).split():
             like = "%" + word.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%"
-            where.append("(search LIKE ? ESCAPE '\\' OR CAST(number AS TEXT) = ?)")
-            args += [like, word]
+            where.append("(search LIKE ? ESCAPE '\\' OR CAST(number AS TEXT) = ? OR printf('%03d', number) = ?)")
+            args += [like, word, word]
         clause = " AND ".join(where)
         with self.lock:
             total = self._one(f"SELECT COUNT(*) AS n FROM songs WHERE {clause}", args)["n"]

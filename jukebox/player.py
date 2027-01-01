@@ -118,7 +118,7 @@ class Player:
     def _play(self, play):
         """Vrati True, kdyz se pisen nepodarilo prehrat."""
         song = play["song"]
-        log.info("Hraje %s: %s - %s (%s)", song["number"], song["artist"], song["title"], play["source"])
+        log.info("Hraje %03d: %s - %s (%s)", song["number"], song["artist"], song["title"], play["source"])
         command = self.command + [
             "--no-config", "--no-video", "--no-terminal", "--no-ytdl", "--load-scripts=no",
             f"--volume={self.volume}", f"--input-ipc-server={self.socket}",

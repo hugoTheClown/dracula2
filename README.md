@@ -46,7 +46,7 @@ Všechno je v `~/jukebox`, mimo repozitář:
 Zkopíruj soubory do `~/jukebox/music` (třeba přes SFTP), do minuty se objeví. Nebo je nahraj na webu
 jako správce. Název a interpret se berou z tagů, jinak z názvu souboru `Interpret - Název.mp3`.
 
-Soubor pojmenovaný jen číslem (`125.mp3`) dostane toto číslo, pokud je volné. Ostatní dostanou další
+Každá píseň má trojmístné číslo `001` až `999`. Soubor pojmenovaný jen číslem (`125.mp3`) dostane toto číslo, pokud je volné. Ostatní dostanou další
 v pořadí. Číslo, název i interpreta může správce na webu změnit. Když soubor smažeš, píseň zmizí
 z nabídky, ale číslo jí zůstane pro případ, že se vrátí.
 

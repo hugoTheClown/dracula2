@@ -28,12 +28,14 @@ def find_port():
 def handle_line(db, line):
     """Zpracuje jeden radek, vrati odpoved nebo None (radek neni cislo)."""
     text = line.decode("ascii", "ignore").strip().rstrip("#")
-    if not (text.isdigit() and len(text) <= 6):
+    if not (text.isdigit() and len(text) <= 3):
+        if line.strip():
+            log.warning("Klavesnice poslala neco jineho nez cislo: %r", line)
         return None
     song = db.song_by_number(int(text))
     result, _, wait = db.enqueue(song["id"], "keypad") if song else ("unknown", None, 0)
     log.info("Klavesnice: %s -> %s", text, result)
-    return {"ok": f"OK {int(text)}", "queued": f"QUEUED {int(text)}", "playing": f"PLAYING {int(text)}",
+    return {"ok": f"OK {int(text):03d}", "queued": f"QUEUED {int(text):03d}", "playing": f"PLAYING {int(text):03d}",
             "cooldown": f"WAIT {wait}", "full": "FULL", "unknown": "NONE"}[result]
 
 
@@ -49,7 +51,10 @@ def run(db, port, baud, stop, on_change=lambda: None):
                     log.info("Klavesnice pripojena na %s", device)
                     last_error, buffer = None, b""
                     while not stop.is_set():
-                        buffer += conn.read(conn.in_waiting or 1)
+                        data = conn.read(conn.in_waiting or 1)
+                        buffer += data.replace(b"\r", b"\n")
+                        if not data and buffer:  # cislo bez konce radku, sekunda ticha
+                            buffer += b"\n"
                         *lines, buffer = buffer.split(b"\n")
                         buffer = buffer[-64:]
                         for line in lines:

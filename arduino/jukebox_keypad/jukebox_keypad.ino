@@ -15,7 +15,7 @@ byte rowPins[ROWS] = {5, 4, 3, 2};
 byte colPins[COLS] = {8, 7, 6};
 Keypad keypad = Keypad(makeKeymap(keys), rowPins, colPins, ROWS, COLS);
 
-const byte MAX_DIGITS = 4;
+const byte MAX_DIGITS = 3;
 const unsigned long FORGET_MS = 10000;  // rozepsane cislo se po 10 s zahodi
 
 char number[MAX_DIGITS + 1];

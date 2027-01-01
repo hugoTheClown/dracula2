@@ -104,6 +104,15 @@ class QueueTest(Base):
         self.songs(3)
         self.assertEqual(self.db.search("zluty PISEN 2")[0], 1)
         self.assertEqual(self.db.search("%")[0], 0)
+        self.assertEqual(self.db.search("002")[1][0]["number"], 2)
+
+    def test_numbers_have_three_digits(self):
+        first = self.db.add_song("x.mp3", "X", number=999)
+        self.assertEqual(self.db.song(first)["number"], 999)
+        self.assertEqual(self.db.song(self.db.add_song("y.mp3", "Y"))["number"], 1)
+        for i in range(997):
+            self.db.add_song(f"{i}.mp3", "Z")
+        self.assertIsNone(self.db.add_song("moc.mp3", "Moc"))
 
 
 class LibraryTest(Base):
@@ -147,13 +156,15 @@ class KeypadTest(Base):
             answer = b""
             while answer.count(b"\n") < 3:
                 answer += os.read(master, 100)
-            self.assertEqual(answer.replace(b"\r", b""), b"OK 2\nQUEUED 2\nNONE\n")
+            self.assertEqual(answer.replace(b"\r", b""), b"OK 002\nQUEUED 002\nNONE\n")
+            os.write(master, b"1")  # bez konce radku
+            self.assertEqual(os.read(master, 100).strip(), b"OK 001")
         finally:
             stop.set()
             thread.join(5)
             os.close(master)
             os.close(slave)
-        self.assertEqual([q["number"] for q in self.db.queue()], [2])
+        self.assertEqual([q["number"] for q in self.db.queue()], [2, 1])
 
 
 class WebTest(Base):

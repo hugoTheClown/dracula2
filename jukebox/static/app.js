@@ -58,7 +58,7 @@ function row(song, detail) {
   const name = element("div", "name", song.title);
   name.append(element("small", "", [song.artist, detail].filter(Boolean).join(" · ")));
   const actions = element("div", "actions");
-  item.append(element("span", "number", song.number), name, actions);
+  item.append(element("span", "number", String(song.number).padStart(3, "0")), name, actions);
   return [item, actions];
 }
 
