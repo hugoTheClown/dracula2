@@ -117,7 +117,7 @@ linkový vstup. Připoj je kabelem a do `config.ini` napiš jejich adresu, ktero
 host = <adresa reproduktorů>
 ```
 
-Jukebox je pak po zapnutí sám přepne na linku, trvá to 2 až 3 minuty. Přepíná jen tehdy, když
+Jukebox je pak po zapnutí sám přepne na linku, trvá to asi půl minuty od chvíle, kdy se připojí k wifi. Přepíná jen tehdy, když
 nemají vybraný žádný zdroj, takže puštěné Bluetooth nebo wifi neruší.
 
 ## Když něco nejde

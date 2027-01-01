@@ -11,7 +11,7 @@ import socket
 log = logging.getLogger(__name__)
 NO_SOURCE, LINE_IN = "0", "40"
 # Reproduktory se pri startu umi zaseknout, proto je chvili nechame uplne byt.
-SETTLE, CHECK = 120, 10
+SETTLE, CHECK = 15, 10
 
 
 def reachable(host, port):
