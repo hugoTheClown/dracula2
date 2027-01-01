@@ -10,8 +10,9 @@ class Config:
         self.home = Path(home or os.environ.get("JUKEBOX_HOME") or Path.home() / "jukebox")
         self.music = self.home / "music"
         self.backup = self.home / "backup"
+        self.trash = self.home / "smazane"
         self.db = self.home / "jukebox.db"
-        for directory in (self.home, self.music, self.backup):
+        for directory in (self.home, self.music, self.backup, self.trash):
             directory.mkdir(parents=True, exist_ok=True)
 
         ini = configparser.ConfigParser()

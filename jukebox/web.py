@@ -152,6 +152,20 @@ def create_app(config, db, player, library, speaker=None):
             abort(409, "Tohle číslo už má jiná píseň.")
         return jsonify(result="ok")
 
+    @app.delete("/api/songs/<int:song_id>")
+    @admin_only
+    def delete(song_id):
+        try:
+            result = library.delete(song_id, config.trash)
+        except OSError:
+            app.logger.exception("Pisen nejde smazat")
+            abort(409, "Soubor se nepodařilo smazat.")
+        if result == "playing":
+            abort(409, "Právě hraje, nejdřív ji přeskoč.")
+        if result == "unknown":
+            abort(404, "Taková píseň tu není.")
+        return jsonify(result="ok")
+
     @app.post("/api/upload")
     @admin_only
     def upload():

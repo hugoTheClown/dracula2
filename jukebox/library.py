@@ -77,6 +77,28 @@ class Library:
         with self.lock:
             return self.db.add_song(str(path.relative_to(self.music)), **read_song(path))
 
+    def delete(self, song_id, trash):
+        """Presune soubor do kose a pisen smaze. Vrati ok, unknown nebo playing."""
+        with self.lock, self.db.lock:  # aby pisen mezitim nezacala hrat
+            song = self.db.song(song_id)
+            if not song or not song["active"]:
+                return "unknown"
+            if self.db.playing_id == song_id:
+                return "playing"
+            source = self.music / song["path"]
+            target = Path(trash, source.name)
+            count = 1
+            while target.exists():
+                count += 1
+                target = Path(trash, f"{source.stem} ({count}){source.suffix}")
+            try:
+                source.rename(target)
+            except FileNotFoundError:
+                pass  # soubor uz nekdo smazal rucne
+            self.db.delete_song(song_id)
+            log.info("Smazana pisen %s: %s", song["number"], song["path"])
+            return "ok"
+
     def daily_backup(self):
         target = self.backup_dir / f"jukebox-{datetime.date.today()}.db"
         if not target.exists():

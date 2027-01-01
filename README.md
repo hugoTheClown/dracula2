@@ -47,6 +47,7 @@ Všechno je v `~/jukebox`, mimo repozitář:
 | `music/` | hudba, i v podsložkách (mp3, flac, ogg, opus, m4a, wav) |
 | `jukebox.db` | SQLite: písně, počty přehrání, fronta, historie |
 | `backup/` | denní zálohy databáze, posledních 14 |
+| `smazane/` | koš, soubory písní smazaných na webu |
 | `config.ini` | nastavení, vzor je v `config.example.ini` |
 | `password.key`, `secret.key` | otisk hesla správce a klíč pro přihlášení |
 
@@ -61,10 +62,13 @@ Každá píseň má trojmístné číslo `100` až `999`. Soubor pojmenovaný je
 v pořadí. Číslo, název i interpreta může správce na webu změnit. Když soubor smažeš, píseň zmizí
 z nabídky, ale číslo jí zůstane pro případ, že se vrátí.
 
+Správce může píseň smazat na webu přes **Upravit → Smazat píseň**. Její číslo se uvolní a soubor se
+přesune do `~/jukebox/smazane`. Když ho vrátíš do `music`, přidá se jako nová píseň. Koš se sám nevysypává.
+
 ## Web
 
 - **Každý:** co hraje, fronta, seznam písní, hledání (i bez diakritiky), zařazení do fronty.
-- **Správce:** přednost, odebrání z fronty, přeskočení, pauza, hlasitost, nahrávání a úprava písní.
+- **Správce:** přednost, odebrání z fronty, přeskočení, pauza, hlasitost, nahrávání, úprava a mazání písní.
 
 Heslo správce změníš ve složce repozitáře příkazem `python3 -m jukebox password`. Web běží bez
 šifrování (HTTP), je určený jen pro domácí síť.

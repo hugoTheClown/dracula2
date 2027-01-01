@@ -159,6 +159,7 @@ async function refresh(force = false) {
 
 function openEdit(song) {
   state.editing = song.id;
+  state.editingName = `${song.number} ${song.title}`;
   $("edit-number").value = song.number;
   $("edit-title").value = song.title;
   $("edit-artist").value = song.artist;
@@ -209,6 +210,15 @@ $("edit-form").addEventListener("submit", async (event) => {
   try {
     await api(`/api/songs/${state.editing}`, "PATCH", { number: Number($("edit-number").value), title: $("edit-title").value, artist: $("edit-artist").value });
     $("edit").close();
+    await refresh(true);
+  } catch (error) { $("edit-error").textContent = error.message; }
+});
+$("delete").addEventListener("click", async () => {
+  if (!confirm(`Opravdu smazat ${state.editingName}?`)) return;
+  try {
+    await api(`/api/songs/${state.editing}`, "DELETE");
+    $("edit").close();
+    say(`Smazáno: ${state.editingName}`);
     await refresh(true);
   } catch (error) { $("edit-error").textContent = error.message; }
 });

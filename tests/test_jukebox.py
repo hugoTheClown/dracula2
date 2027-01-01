@@ -280,7 +280,8 @@ class WebTest(Base):
         self.assertEqual(self.post("/api/queue", song_id="x").status_code, 400)
         self.assertEqual(self.post("/api/queue", song_id=b, priority=True).status_code, 403)
         for url, method in (("/api/queue/1", "DELETE"), ("/api/skip", "POST"), ("/api/pause", "POST"),
-                            ("/api/volume", "POST"), ("/api/upload", "POST"), (f"/api/songs/{a}", "PATCH")):
+                            ("/api/volume", "POST"), ("/api/upload", "POST"), (f"/api/songs/{a}", "PATCH"),
+                            (f"/api/songs/{a}", "DELETE")):
             self.assertEqual(self.post(url, method).status_code, 403, url)
         self.assertNotIn("path", self.client.get("/api/songs").json["songs"][0])
 
@@ -307,6 +308,25 @@ class WebTest(Base):
         self.assertEqual(send("Žába.wav").status_code, 409)
         self.assertEqual(send("x.sh").status_code, 400)
         self.assertEqual([p.name for p in (self.config.music / "nahrane").iterdir()], ["Žába.wav"])
+
+    def test_delete(self):
+        for folder in ("", "jina"):
+            (self.config.music / folder).mkdir(exist_ok=True)
+            (self.config.music / folder / "x.wav").write_bytes(wav())
+        self.lib.scan(min_age=0)
+        a, b = (s["id"] for s in self.db.search()[1])
+        self.login()
+        self.post("/api/queue", song_id=a)
+        play = self.db.take_next()
+        self.assertEqual(self.post(f"/api/songs/{a}", "DELETE").status_code, 409)  # hraje
+        self.db.playback_ended(play)
+        self.post("/api/queue", song_id=b)
+        for song in (a, b):
+            self.assertEqual(self.post(f"/api/songs/{song}", "DELETE").status_code, 200)
+        self.assertEqual(self.post(f"/api/songs/{a}", "DELETE").status_code, 404)
+        self.lib.scan(min_age=0)
+        self.assertEqual((self.db.search()[0], self.db.queue()), (0, []))
+        self.assertEqual(sorted(p.name for p in self.config.trash.iterdir()), ["x (2).wav", "x.wav"])
 
     def test_login_lock(self):
         codes = [self.post("/api/login", password="x").status_code for _ in range(6)]

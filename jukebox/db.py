@@ -130,6 +130,12 @@ class Database:
                 return False
             return True
 
+    def delete_song(self, song_id):
+        """Smaze pisen i s historii, jeji cislo se uvolni."""
+        with self.lock, self.conn:
+            for table, column in (("queue", "song_id"), ("history", "song_id"), ("songs", "id")):
+                self.conn.execute(f"DELETE FROM {table} WHERE {column} = ?", (song_id,))
+
     def search(self, query="", limit=100, offset=0):
         where, args = ["active = 1"], []
         for word in normalize(query).split():

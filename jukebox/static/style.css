@@ -49,6 +49,7 @@ dialog { width: min(24rem, calc(100vw - 2rem)); border: 1px solid var(--line); b
 dialog::backdrop { background: #000a; }
 dialog h2 { margin-top: 0; }
 dialog label { display: block; margin-bottom: .8rem; }
+#delete { float: right; color: #ff9a9d; }
 .error { color: #ff9a9d; }
 #message { position: fixed; left: 50%; bottom: 1.2rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); padding: .8rem 1.2rem; border-radius: .6rem; background: var(--text); color: var(--bg); }
 #message.bad { background: #ffb4b6; }
