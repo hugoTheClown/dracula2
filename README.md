@@ -78,30 +78,32 @@ Arduino Nano s klávesnicí (`0`–`9`, potvrzení, zrušení) a LED maticí, kt
 | A0 | klávesnice, každé tlačítko má jiné napětí |
 | D10, D11, D13 | LED matice 4× 8×8 s MAX7219 (CS, DIN, CLK) |
 
-- `arduino/original/flash.hex`: program přečtený z původního Arduina, přesná záloha.
-- `arduino/jukebox_keypad`: zdrojový kód zrekonstruovaný z této zálohy. Jde přeložit, ale na
-  skutečném Arduinu zatím nebyl vyzkoušený. Potřebuje knihovny **MD_MAX72XX** a **MD_MAXPanel**.
+- `arduino/jukebox_keypad`: současný program v.2, zdrojový kód i přeložený `.hex`. Potřebuje
+  knihovny **MD_MAX72XX** a **MD_MAXPanel**.
+- `arduino/original/flash.hex`: přesná záloha původního programu v.1, ze které v.2 vychází.
+  Na odpověď jukeboxu nečeká a ukáže `OK` vždycky.
 
-Nahrání zálohy do nového Nana (ATmega328P, starý bootloader):
+Nahrání do Nana (ATmega328P, starý bootloader), pro návrat k v.1 použij `arduino/original/flash.hex`:
 
 ```
 systemctl --user stop jukebox
-avrdude -p m328p -c arduino -P /dev/ttyUSB0 -b 57600 -U flash:w:arduino/original/flash.hex:i
+avrdude -p m328p -c arduino -P /dev/ttyUSB0 -b 57600 -U flash:w:arduino/jukebox_keypad/jukebox_keypad.hex:i
 systemctl --user start jukebox
 ```
 
 Číslo musí mít tři číslice: Arduino počítá první zadanou jako stovky, takže `1` znamená 100.
 Po potvrzení pošle řádek `SONG:125` (9600 baud), jukebox přijme i samotné `125`. Odpoví jedním
-řádkem, který ale původní program nečte:
+řádkem a matice ukáže výsledek:
 
-| Odpověď | Význam |
-|---|---|
-| `OK 125` | zařazeno |
-| `QUEUED 125` | už čeká ve frontě |
-| `PLAYING 125` | právě hraje |
-| `WAIT 540` | hrála nedávno, půjde za 540 sekund |
-| `FULL` | fronta je plná |
-| `NONE` | takové číslo neexistuje |
+| Odpověď | Matice | Význam |
+|---|---|---|
+| `OK 125` | `OK` | zařazeno |
+| `QUEUED 125` | `CEKA` | už čeká ve frontě |
+| `PLAYING 125` | `HRAJE` | právě hraje |
+| `WAIT 540` | `9 m` | hrála nedávno, půjde za 540 sekund |
+| `FULL` | `PLNO` | fronta je plná |
+| `NONE` | `NENI` | takové číslo neexistuje |
+| žádná do 2 sekund | `CHYBA` | jukebox neběží nebo není připojený |
 
 Port se najde sám. Když ne, nastav ho v `config.ini`.
 
