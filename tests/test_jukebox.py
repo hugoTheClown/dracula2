@@ -158,7 +158,7 @@ class KeypadTest(Base):
             time.sleep(0.5)
             os.write(master, b"10")
             time.sleep(0.1)
-            os.write(master, b"1\r\n101\n777\nAT\n")
+            os.write(master, b"1\r\nSONG:101\r\n777\nSONG:\nAT\n")
             answer = b""
             while answer.count(b"\n") < 3:
                 answer += os.read(master, 100)

@@ -1,6 +1,6 @@
 """Cte cisla pisni z Arduina pres USB.
 
-Arduino posle radek s cislem pisne ("125\\n"), jukebox odpovi jednim radkem:
+Arduino posle radek "SONG:125" (puvodni program) nebo jen "125", jukebox odpovi jednim radkem:
   OK 125      zarazeno do fronty
   QUEUED 125  uz ve fronte ceka
   PLAYING 125 prave hraje
@@ -27,7 +27,7 @@ def find_port():
 
 def handle_line(db, line):
     """Zpracuje jeden radek, vrati odpoved nebo None (radek neni cislo)."""
-    text = line.decode("ascii", "ignore").strip().rstrip("#")
+    text = line.decode("ascii", "ignore").strip().removeprefix("SONG:").strip()
     if not (text.isdigit() and len(text) <= 3):
         if line.strip():
             log.warning("Klavesnice poslala neco jineho nez cislo: %r", line)

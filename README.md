@@ -63,7 +63,7 @@ Heslo správce změníš ve složce repozitáře příkazem `python3 -m jukebox 
 Program je v `arduino/jukebox_keypad`, potřebuje knihovnu **Keypad** ze správce knihoven. Piny na
 začátku programu uprav podle zapojení. `0`–`9` píšou číslo, `#` ho odešle, `*` ho smaže.
 
-Arduino pošle řádek s číslem písně (9600 baud), jukebox odpoví jedním řádkem:
+Arduino pošle řádek `SONG:125` nebo jen `125` (9600 baud), jukebox odpoví jedním řádkem:
 
 | Odpověď | Význam |
 |---|---|
