@@ -45,3 +45,17 @@ dialog label { display: block; margin-bottom: .8rem; }
 #message { position: fixed; left: 50%; bottom: 1.2rem; translate: -50% 0; width: max-content; max-width: calc(100vw - 2rem); padding: .8rem 1.2rem; border-radius: .6rem; background: var(--text); color: var(--bg); }
 #message.bad { background: #ffb4b6; }
 @media (max-width: 30rem) { .actions { flex-direction: column; } }
+
+/* Monitor s mysi: nizke radky a pisne ve dvou sloupcich. Mobil ma dal velka tlacitka. */
+@media (min-width: 60rem) and (pointer: fine) {
+  header, main { max-width: 76rem; }
+  h2 { margin: 1.2rem 0 .3rem; }
+  #now { margin-top: .6rem; padding: .8rem 1.2rem; }
+  #now-title { font-size: 1.6rem; }
+  progress, #controls { margin-top: .5rem; }
+  #songs { columns: 2; column-gap: 2.5rem; margin-top: .6rem; }
+  li { break-inside: avoid; gap: .6rem; padding: .15rem 0; font-size: .95rem; line-height: 1.25; }
+  .name small { display: inline; margin-left: .5rem; }
+  .actions { flex-wrap: nowrap; gap: .3rem; }
+  button, li button { min-height: 1.75rem; padding: .1rem .6rem; font-size: .85rem; }
+}

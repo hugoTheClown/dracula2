@@ -91,7 +91,7 @@ const add = (song, priority, id = song.id) =>
   act(() => api("/api/queue", "POST", { song_id: id, priority }), `Zařazeno: ${song.title}`);
 
 function songRow(song) {
-  const plays = song.play_count ? `${song.play_count}× hráno` : "ještě nehrála";
+  const plays = `${song.play_count}× hráno`;
   const [item, actions] = row(song, plays);
   const playing = state.now && state.now.id === song.id;
   const label = playing ? "Hraje" : song.queued ? "Ve frontě" : song.wait ? `Za ${Math.ceil(song.wait / 60)} min` : "Zařadit";
